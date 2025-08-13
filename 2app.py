@@ -157,14 +157,53 @@ def extract_quote_info_louisville(pdf_file):
     results["Quote Date"] = quote_date or "Not Found"
     return results
 
+# ------------------ QUOTE EXTRACTOR FOR NDS ------------------
+def extract_quote_info_nds(pdf_file):
+    total = quote_number = quote_date = "Not Found"
 
+    with pdfplumber.open(pdf_file) as pdf:
+        for page in pdf.pages:
+            text = page.extract_text()
+            if not text:
+                continue
+
+            # Quote number
+            if quote_number == "Not Found":
+                m = re.search(r'Quote(?: Number)?:?\s*#?\s*([A-Za-z0-9\-]+)', text, re.IGNORECASE)
+                if m:
+                    quote_number = m.group(1)
+
+            # Total amount
+            if total == "Not Found":
+                m = re.search(r'Total:\s*\$?([0-9,]+\.\d{2})', text, re.IGNORECASE)
+                if m:
+                    total = m.group(1)
+
+            # Quote date
+            if quote_date == "Not Found":
+                m = re.search(r'QUOTE DATE', text, re.IGNORECASE)
+                if m:
+                    snippet = re.sub(r'\s+', ' ', text[m.start():m.start()+100].replace("\n", " "))
+                    d1 = re.search(r'\b(0[1-9]|1[0-2])/([0][1-9]|[12][0-9]|3[01])/[0-9]{4}\b', snippet)
+                    if d1:
+                        quote_date = d1.group(0)
+                    else:
+                        d2 = re.search(r'(0[1-9]|1[0-2])/([0][1-9]|[12][0-9]|3[01])/[^0-9]*([0-9]{4})', snippet)
+                        if d2:
+                            quote_date = f"{d2.group(1)}/{d2.group(2)}/{d2.group(3)}"
+
+    return {
+        "Quote Number": quote_number,
+        "Quote Date": quote_date,
+        "Total": total
+    }
 # ------------------ VENDOR MAPPING ------------------
 VENDOR_SCRIPTS = {
     "Accel": extract_quote_info_accel,
     "Ceildeck": extract_quote_info_ceildeck,
-    "Louisville Tile 24X24": extract_quote_info_louisville
+    "Louisville Tile 24X24": extract_quote_info_louisville,
+    "NDS": extract_quote_info_nds
 }
-
 
 # ------------------ STREAMLIT APP ------------------
 st.title("Q's PO Helper")
