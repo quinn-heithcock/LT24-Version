@@ -162,7 +162,7 @@ def extract_quote_info_louisville(pdf_file):
 VENDOR_SCRIPTS = {
     "Accel": extract_quote_info_accel,
     "Ceildeck": extract_quote_info_ceildeck,
-    "Louisville Tile": extract_quote_info_louisville
+    "Louisville Tile 24X24": extract_quote_info_louisville
 }
 
 
